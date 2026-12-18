@@ -48,7 +48,7 @@ jobs:
           for (const archive of archives) {
             const files = asar.listPackage(archive).map(f => f.replaceAll('\\','/'));
             if (files.includes('/config.json') || files.includes('/api-key.enc')) throw Error('Private file in package');
-            for (const name of ['main.js','shortcuts.js','renderer.js','preload.js','index.html']) {
+            for (const name of ['main.js','movement.js','shortcuts.js','renderer.js','preload.js','index.html']) {
               if (!asar.extractFile(archive,name).equals(fs.readFileSync(name))) throw Error(name);
             }
           }

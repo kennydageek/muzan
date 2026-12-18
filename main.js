@@ -554,6 +554,7 @@ function focusMainWindow() {
     if (!canSendToRenderer()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     if (!showWindow || !mainWindow.isVisible()) showMainWindow();
+    moveWindow([0, 0], 'focus');
     if (process.platform === 'darwin') app.focus({ steal: true });
     mainWindow.show();
     mainWindow.focus();
@@ -705,7 +706,6 @@ function registerShortcuts() {
         actions[name] = () => moveWindow(delta, keycode);
     }
     globalShortcut.unregisterAll();
-    stopMovement();
     failedShortcuts = [];
     for (const [name, handler] of Object.entries(actions)) {
         const value = shortcuts.defaults[name];
@@ -721,53 +721,17 @@ const directions = { moveUp: [0,-1], moveDown: [0,1], moveLeft: [-1,0], moveRigh
 const movementKeys = new Map(Object.entries(directions).map(([name, delta]) => [
     UiohookKey['Arrow' + shortcuts.defaults[name].split('+')[1]], { name, delta }
 ]));
-let movement, movementKey;
-function stopMovement() {
-    clearInterval(movement);
-    movement = movementKey = null;
-}
-
-function moveWindow([dx, dy], keycode) {
-    if (movementKey === keycode) return;
-    stopMovement();
-    const displays = screen.getAllDisplays();
-    const step = () => {
-        if (!canSendToRenderer() || !mainWindow.isVisible()) return stopMovement();
-        const bounds = mainWindow.getBounds();
-        const x = bounds.x + dx * 10;
-        const y = bounds.y + dy * 10;
-        // Keep a draggable portion reachable even if the OS misses a release.
-        const reachable = displays.some(({ workArea: a }) =>
-            x + bounds.width >= a.x + 80 && x <= a.x + a.width - 80 &&
-            y >= a.y && y <= a.y + a.height - 40);
-        if (!reachable) {
-            // A window already above the work area must still be able to move back.
-            const a = screen.getDisplayMatching(bounds).workArea;
-            const safeX = Math.max(a.x + 80 - bounds.width, Math.min(x, a.x + a.width - 80));
-            const safeY = Math.max(a.y, Math.min(y, a.y + a.height - 40));
-            if (safeX === bounds.x && safeY === bounds.y) return stopMovement();
-            mainWindow.setPosition(safeX, safeY);
-            return;
-        }
-        mainWindow.setPosition(x, y);
-    };
-    movementKey = keycode;
-    movement = setInterval(step, 16);
-    step();
-}
+const moveWindow = require('./movement').createMover(
+    () => mainWindow,
+    bounds => screen.getDisplayMatching(bounds).workArea
+);
 
 function startKeyboardListener() {
-    // Handle Option+Arrow directly if Electron misses the accelerator.
-    // Both paths share the same timer and ignore repeats for the held key.
+    // Receive key repeats even when Electron only reports the first press.
     uIOhook.on('keydown', ({ keycode, altKey, ctrlKey, metaKey, shiftKey }) => {
         if (!altKey || ctrlKey || metaKey || shiftKey) return;
         const direction = movementKeys.get(keycode);
         if (direction) moveWindow(direction.delta, keycode);
-    });
-    uIOhook.on('keyup', ({ keycode }) => {
-        if (keycode === movementKey || keycode === UiohookKey.Alt || keycode === UiohookKey.AltRight) {
-            stopMovement();
-        }
     });
     uIOhook.start();
 }
@@ -791,7 +755,6 @@ if (config) {
 app.on('window-all-closed', () => {
     stopListeningSession({ notifyRenderer: false });
     globalShortcut.unregisterAll();
-    stopMovement();
     if (process.platform !== 'darwin') {
         app.quit();
     }
@@ -802,7 +765,6 @@ app.on('will-quit', () => {
     if (currentAbort) currentAbort.abort();
     stopListeningSession({ notifyRenderer: false });
     globalShortcut.unregisterAll();
-    stopMovement();
     try { uIOhook.stop(); } catch (_) {}
 });
 
