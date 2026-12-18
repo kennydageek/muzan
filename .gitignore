@@ -1,0 +1,16 @@
+# Dependencies and generated output
+node_modules/
+/dist/
+/coverage/
+
+# Local settings and credentials
+/config.json
+api-key.enc
+.env
+.env.*
+!.env.example
+
+# Logs and operating system files
+*.log
+.DS_Store
+Thumbs.db

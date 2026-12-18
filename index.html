@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Muzan Interview Coder</title>
+  <link rel="stylesheet" href="node_modules/@highlightjs/cdn-assets/styles/github-dark.min.css" />
+  <style>
+    html {
+      width: 100%;
+      height: 100%;
+      background: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: none;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #instruction-banner {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 24px);
+      box-sizing: border-box;
+      background: rgba(0, 0, 0, 0.85);
+      color: #fff;
+      padding: 8px 15px;
+      font-size: 13px;
+      border-radius: 0 0 8px 8px;
+      z-index: 10001;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      transition: opacity 0.3s ease;
+      user-select: none;
+      -webkit-app-region: drag;
+    }
+
+    #transcript-preview {
+      position: fixed;
+      top: 55px;
+      right: 1%;
+      width: 19%;
+      height: calc(100vh - 75px);
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.7);
+      color: #d8d8d8;
+      padding: 10px 14px;
+      box-sizing: border-box;
+      font-size: 13px;
+      line-height: 1.45;
+      border-radius: 8px;
+      z-index: 10002;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      -webkit-app-region: no-drag;
+      user-select: text;
+    }
+
+    #transcript-preview.visible {
+      display: block;
+    }
+
+    #transcript-preview .label {
+      color: #9ad0ff;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    #transcript-preview .empty {
+      color: #888;
+      font-style: italic;
+    }
+
+    .mic-meter {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    #mic-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: #4cd37a;
+      transition: width 0.08s linear;
+    }
+
+    #response-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s;
+      z-index: 10000;
+      -webkit-app-region: drag;
+    }
+
+    #response-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #response-box {
+      position: absolute;
+      top: 55px;
+      left: 1%;
+      width: 98%;
+      transition: width 0.2s ease;
+      height: calc(100vh - 75px);
+      overflow-y: auto;
+      background: rgba(20, 20, 20, 0.72);
+      color: #fff;
+      padding: 0 20px 20px;
+      box-sizing: border-box;
+      font-size: 15px;
+      line-height: 1.5;
+      border-radius: 8px;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+      -webkit-app-region: no-drag;
+    }
+
+    /* Make room for the transcript panel only while it is showing. */
+    body:has(#transcript-preview.visible) #response-box {
+      width: 78%;
+    }
+
+    #response-status {
+      position: sticky;
+      top: 0;
+      margin: 0 -20px 12px;
+      padding: 8px 20px;
+      font-size: 12px;
+      color: #9a9a9a;
+      background: rgba(20, 20, 20, 0.85);
+      border-bottom: 1px solid #2c2c2c;
+      min-height: 15px;
+    }
+
+    #response-status.busy::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 8px;
+      vertical-align: -1px;
+      border: 2px solid #555;
+      border-top-color: #9ad0ff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #response-box::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #response-box::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.1);
+      border-radius: 4px;
+    }
+
+    #response-box::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 4px;
+    }
+
+    pre {
+      position: relative;
+      background: rgba(13, 17, 23, 0.8);
+      color: #d4d4d4;
+      padding: 15px;
+      border-radius: 6px;
+      white-space: pre;
+      overflow-x: auto;
+      margin: 1.2em 0;
+      border: 1px solid #333;
+      font-family: 'Fira Code', Menlo, Consolas, 'Courier New', monospace;
+      font-size: 14px;
+    }
+
+    code {
+      font-family: 'Fira Code', Menlo, Consolas, 'Courier New', monospace;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e69d45;
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+
+    pre code,
+    pre code.hljs {
+      background: none;
+      color: inherit;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 3px 10px;
+      font-size: 12px;
+      color: #ddd;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0.6;
+    }
+
+    .copy-btn:hover {
+      opacity: 1;
+    }
+
+    #response-content p {
+      margin: 0 0 12px 0;
+    }
+
+    #response-content p:last-child {
+      margin-bottom: 0;
+    }
+
+    .error-message {
+      color: #ff6b6b;
+      background: rgba(255, 68, 68, 0.1);
+      padding: 15px;
+      border-radius: 6px;
+      border-left: 4px solid #ff4444;
+      margin: 10px 0;
+    }
+    #instruction-banner { width: max-content; text-align: center; }
+    #key-settings-button { position: fixed; bottom: 8px; left: 8px; z-index: 10003; -webkit-app-region: no-drag; }
+    #key-settings { position: fixed; inset: 0; z-index: 10004; background: rgba(15,15,15,.98); color: white; padding: 28px 32px; overflow-y: auto; box-sizing: border-box; -webkit-app-region: no-drag; }
+    #key-settings[hidden] { display: none; }
+    #key-settings input, #key-settings select { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin: 20px 0; }
+    #key-settings button { padding: 10px 16px; cursor: pointer; }
+    #key-error { color: #ff9090; }
+  </style>
+</head>
+
+<body>
+  <button id="key-settings-button" type="button">API key settings</button>
+  <section id="key-settings" role="dialog" aria-modal="true" aria-labelledby="key-title" hidden>
+    <h1 id="key-title">Choose your AI provider</h1>
+    <p>Use your own OpenAI, Anthropic, or OpenRouter key for answers. Usage is billed by the selected provider.</p>
+    <p>Your key is encrypted on this computer using the operating system's secure storage.</p>
+    <form id="key-form">
+      <label for="provider">Answer provider</label>
+      <select id="provider"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option></select>
+      <label for="model">Model ID</label>
+      <input id="model" type="text" required spellcheck="false" />
+      <p>Choose a model that supports images for screenshots. OpenRouter IDs include the provider prefix.</p>
+      <label for="api-key">API key</label>
+      <input id="api-key" type="password" placeholder="Enter provider API key" autocomplete="off" spellcheck="false" />
+      <p id="saved-key-note"></p>
+      <p>Live listening requires a saved OpenAI key, even when another provider answers. Save OpenAI first, then switch providers.</p>
+      <p id="key-error" role="alert"></p>
+      <button id="save-key" type="submit">Save API key</button>
+      <button id="cancel-key" type="button" hidden>Cancel</button>
+    </form>
+  </section>
+  <div id="instruction-banner"></div>
+  <div id="transcript-preview" aria-live="polite">
+    <div class="label">Transcript (sent on Answer)</div>
+    <div class="mic-meter"><div id="mic-meter-fill"></div></div>
+    <div id="transcript-text" class="empty">Listening for speech…</div>
+  </div>
+  <div id="response-overlay">
+    <div id="response-box">
+      <div id="response-status"></div>
+      <div id="response-content"></div>
+    </div>
+  </div>
+
+  <script src="node_modules/marked/lib/marked.umd.js"></script>
+  <script src="node_modules/dompurify/dist/purify.min.js"></script>
+  <script src="node_modules/@highlightjs/cdn-assets/highlight.min.js"></script>
+  <script src="renderer.js"></script>
+
+</body>
+
+</html>
