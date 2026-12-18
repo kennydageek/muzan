@@ -1,6 +1,6 @@
 {
-  "name": "muzan-interview-coder",
-  "version": "1.0.0",
+  "name": "muzan",
+  "version": "1.0.1",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -24,12 +24,12 @@
     "electron": "44.10.1",
     "electron-builder": "^26.18.0"
   },
-  "productName": "Muzan Interview Coder",
+  "productName": "Muzan",
   "description": "Desktop interview assistant",
   "author": "Muzan",
   "build": {
     "appId": "com.muzan.interviewcoder",
-    "productName": "Muzan Interview Coder",
+    "productName": "Muzan",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -39,6 +39,8 @@
       "!config.json",
       "!test/**",
       "!docs/**",
+      "!output/**",
+      "!.github/**",
       "!dist/**",
       "!README.md",
       "!**/.DS_Store",
@@ -72,7 +74,7 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Muzan Interview Coder listens to the interview audio to transcribe questions."
+        "NSMicrophoneUsageDescription": "Muzan listens to the interview audio to transcribe questions."
       },
       "artifactName": "${name}-mac-${arch}.${ext}",
       "identity": "-"

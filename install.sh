@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# Installs (or updates) Muzan Interview Coder on macOS.
+# Installs (or updates) Muzan on macOS.
 #
 #   curl -fsSL https://raw.githubusercontent.com/kennydageek/muzan/main/install.sh | bash
 #
-# Files downloaded with curl are not quarantined by macOS, so the app opens
-# without the "unidentified developer" warning even though it is not notarized.
+# Review before running. The app is ad-hoc signed and not notarized.
 
 set -euo pipefail
 
 REPO="kennydageek/muzan"
-APP_NAME="Muzan Interview Coder"
+APP_NAME="Muzan"
 INSTALL_DIR="/Applications"
 TMP_DIR=""
 
 main() {
     if [[ "$(uname -s)" != "Darwin" ]]; then
-        echo "This installer is for macOS. On Windows, download muzan-interview-coder-windows-setup.exe from:"
+        echo "This installer is for macOS. On Windows, download muzan-windows-setup.exe from:"
         echo "  https://github.com/$REPO/releases/latest"
         exit 1
     fi
@@ -26,7 +25,7 @@ main() {
         arch="arm64"
     fi
 
-    local url="https://github.com/$REPO/releases/latest/download/muzan-interview-coder-mac-$arch.zip"
+    local url="https://github.com/$REPO/releases/latest/download/muzan-mac-$arch.zip"
     TMP_DIR="$(mktemp -d)"
     trap 'rm -rf "$TMP_DIR"' EXIT
     local tmp="$TMP_DIR"
@@ -34,11 +33,29 @@ main() {
     echo "Downloading $APP_NAME ($arch)..."
     curl -fL --progress-bar "$url" -o "$tmp/app.zip"
 
+    echo "Checking download..."
+    curl -fsSL "https://github.com/$REPO/releases/latest/download/SHA256SUMS.txt" -o "$tmp/checksums"
+    local expected
+    expected="$(awk -v file="muzan-mac-$arch.zip" '$2 == file {print $1}' "$tmp/checksums")"
+    if [[ -z "$expected" || "$expected" != "$(shasum -a 256 "$tmp/app.zip" | awk '{print $1}')" ]]; then
+        echo "Download verification failed. Your current app was left in place." >&2
+        exit 1
+    fi
     echo "Unpacking..."
     ditto -x -k "$tmp/app.zip" "$tmp/unpacked"
     if [[ ! -d "$tmp/unpacked/$APP_NAME.app" ]]; then
         echo "Error: the download did not contain $APP_NAME.app" >&2
         exit 1
+    fi
+
+    codesign --verify --deep --strict "$tmp/unpacked/$APP_NAME.app"
+    if [[ -e "$INSTALL_DIR/$APP_NAME.app" ]]; then
+        local identifier
+        identifier="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INSTALL_DIR/$APP_NAME.app/Contents/Info.plist")"
+        if [[ "$identifier" != "com.muzan.interviewcoder" ]]; then
+            echo "A different app already uses the name Muzan. Installation stopped." >&2
+            exit 1
+        fi
     fi
 
     # Quit a running copy so it can be replaced.

@@ -30,13 +30,16 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == macOS ]]; then
-            for app in dist/mac*/*.app; do
+            for app in dist/mac*/Muzan.app; do
+              test -x "$app/Contents/MacOS/Muzan"
+              test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = com.muzan.interviewcoder
               codesign --verify --deep --strict "$app"
             done
             for zip in dist/*.zip; do unzip -tq "$zip"; done
             for dmg in dist/*.dmg; do hdiutil verify "$dmg"; done
           else
-            7z t dist/*setup.exe
+            test -f dist/win-unpacked/Muzan.exe
+            7z t dist/muzan-windows-setup.exe
           fi
           node <<'JS'
           const fs = require('fs'), asar = require('@electron/asar');

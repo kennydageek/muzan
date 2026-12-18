@@ -1,8 +1,8 @@
-# Muzan Interview Coder
+# Muzan
 
 A powerful tool designed to help solve coding problems by capturing screenshots and utilizing AI for analysis — plus live listening for spoken interview questions.
 
-[Download Muzan for macOS or Windows](https://github.com/kennydageek/muzan/releases/latest) · [User manual (PDF)](output/pdf/Muzan-Interview-Coder-User-Manual.pdf)
+[Download Muzan for macOS or Windows](https://github.com/kennydageek/muzan/releases/latest) · [User manual (PDF)](output/pdf/Muzan-User-Manual.pdf)
 
 ## Setup
 
@@ -84,14 +84,14 @@ curl -fsSL https://raw.githubusercontent.com/kennydageek/muzan/main/install.sh |
 
 It downloads the latest release for your Mac (Apple Silicon or Intel), installs it into `/Applications` and opens it. Installing this way avoids the "unidentified developer" block, because the app isn't notarized by Apple. On first launch, allow Microphone, Screen Recording and Accessibility (System Settings → Privacy & Security). After an update, macOS may ask again, and may ask to let the app use its "Safe Storage" keychain item — choose **Always Allow**.
 
-**Windows** — download `muzan-interview-coder-windows-setup.exe` from the [latest release](https://github.com/kennydageek/muzan/releases/latest) and run it. SmartScreen will warn because it is unsigned: **More info → Run anyway**.
+**Windows** — download `muzan-windows-setup.exe` from the [latest release](https://github.com/kennydageek/muzan/releases/latest) and run it. SmartScreen will warn because it is unsigned: **More info → Run anyway**.
 
 ## Packaging and releasing
 Installers are built with electron-builder into `dist/`:
 
 ```bash
-npm run dist:mac   # muzan-interview-coder-mac-{arm64,x64}.{dmg,zip}
-npm run dist:win   # muzan-interview-coder-windows-setup.exe
+npm run dist:mac   # muzan-mac-{arm64,x64}.{dmg,zip}
+npm run dist:win   # muzan-windows-setup.exe
 npm run dist       # both
 npm run release    # build both, then upload to the GitHub release v<package.json version>
 ```
@@ -99,8 +99,8 @@ npm run release    # build both, then upload to the GitHub release v<package.jso
 To ship an update: bump `version` in `package.json`, run `npm run release`. `install.sh` always fetches the newest release, so the install command never changes. The release step needs the GitHub CLI (`gh auth login`) with write access to the repo.
 
 The macOS app is ad-hoc signed (no Apple Developer ID). `config.json` is **never bundled** (it can hold an API key); in an installed app, put an optional `config.json` in the user-data folder instead:
-- macOS: `~/Library/Application Support/Muzan Interview Coder/config.json`
-- Windows: `%APPDATA%\Muzan Interview Coder\config.json`
+- macOS: `~/Library/Application Support/Muzan/config.json`
+- Windows: `%APPDATA%\Muzan\config.json`
 
 ## Security notes
 The overlay renders model output as HTML, and that output can echo text from screenshots. So the renderer runs sandboxed with context isolation (no Node access), output is sanitized with DOMPurify, and a Content-Security-Policy blocks remote scripts and images. Libraries are bundled from `node_modules`, not loaded from a CDN.

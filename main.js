@@ -12,7 +12,7 @@ const { uIOhook, UiohookKey } = require('uiohook-napi');
 const shortcuts = require('./shortcuts');
 function fatalConfigError(message) {
     console.error('Config error:', message);
-    dialog.showErrorBox('Muzan Interview Coder — setup needed', message);
+    dialog.showErrorBox('Muzan — setup needed', message);
     app.exit(1);
 }
 
@@ -53,6 +53,22 @@ function loadConfig() {
     };
 }
 
+// Import only user settings from the previous product name. Never replace new settings.
+function importPreviousSettings() {
+    const previous = path.join(app.getPath('appData'), 'Muzan Interview Coder');
+    const current = app.getPath('userData');
+    for (const file of ['api-key.enc', 'config.json']) {
+        const source = path.join(previous, file);
+        if (!fs.existsSync(source)) continue;
+        try {
+            fs.mkdirSync(current, { recursive: true });
+            fs.copyFileSync(source, path.join(current, file), fs.constants.COPYFILE_EXCL);
+        } catch (error) {
+            if (error.code !== 'EEXIST') console.warn('Unable to import', file, error.code);
+        }
+    }
+}
+importPreviousSettings();
 const config = loadConfig();
 
 
