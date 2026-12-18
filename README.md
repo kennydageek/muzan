@@ -2,6 +2,8 @@
 
 A powerful tool designed to help solve coding problems by capturing screenshots and utilizing AI for analysis — plus live listening for spoken interview questions.
 
+[Download Muzan for macOS or Windows](https://github.com/kennydageek/muzan/releases/latest) · [User manual (PDF)](output/pdf/Muzan-Interview-Coder-User-Manual.pdf)
+
 ## Setup
 
 1. Install dependencies with `npm install`, then launch with `npm start`.
@@ -42,6 +44,7 @@ These are also the defaults when no config file exists.
 | `transcriptWindowSeconds` | `90` | How much recent speech is kept for the next answer. |
 | `screenshotMaxWidth` | `1920` | Screenshots are downscaled to this width and sent as JPEG. |
 | `screenshotJpegQuality` | `80` | JPEG quality (1–100). |
+
 ## Usage
 
 The overlay opens at 600 × 600. Drag an edge to resize it. The overlay stays above ordinary app windows while you work. Use Alt+H to hide or show it and Alt+F to bring it into focus.
