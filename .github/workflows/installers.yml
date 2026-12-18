@@ -1,0 +1,63 @@
+name: Build installers for a draft release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: mac
+          - os: windows-latest
+            target: win
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - run: npm run dist:${{ matrix.target }} -- --publish never
+      - name: Check packaged code and installers
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            for app in dist/mac*/*.app; do
+              codesign --verify --deep --strict "$app"
+            done
+            for zip in dist/*.zip; do unzip -tq "$zip"; done
+            for dmg in dist/*.dmg; do hdiutil verify "$dmg"; done
+          else
+            7z t dist/*setup.exe
+          fi
+          node <<'JS'
+          const fs = require('fs'), asar = require('@electron/asar');
+          const archives = fs.globSync('dist/**/app.asar');
+          if (archives.length !== (process.platform === 'darwin' ? 2 : 1)) throw Error('Unexpected archive count');
+          for (const archive of archives) {
+            const files = asar.listPackage(archive).map(f => f.replaceAll('\\','/'));
+            if (files.includes('/config.json') || files.includes('/api-key.enc')) throw Error('Private file in package');
+            for (const name of ['main.js','shortcuts.js','renderer.js','preload.js','index.html']) {
+              if (!asar.extractFile(archive,name).equals(fs.readFileSync(name))) throw Error(name);
+            }
+          }
+          JS
+      - name: Upload to matching draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            gh release upload "$tag" dist/*.zip dist/*.dmg --clobber
+          else
+            gh release upload "$tag" dist/*setup.exe --clobber
+          fi
